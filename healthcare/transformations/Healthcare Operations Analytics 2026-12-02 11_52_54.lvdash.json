@@ -1,0 +1,2087 @@
+{
+  "datasets": [
+    {
+      "name": "billing_summary",
+      "displayName": "Billing Summary",
+      "config": {
+        "source": "healthcare.healthcare_schema.gold_billing_summary",
+        "measures": [
+          {
+            "name": "total_billed",
+            "expr": "SUM(total_billed_amount)"
+          },
+          {
+            "name": "insurance_covered",
+            "expr": "SUM(total_insurance_covered)"
+          },
+          {
+            "name": "patient_paid",
+            "expr": "SUM(total_patient_paid)"
+          },
+          {
+            "name": "outstanding_amount",
+            "expr": "SUM(total_outstanding_amount)"
+          },
+          {
+            "name": "collection_rate_percentage",
+            "expr": "SUM(total_billed_amount * collection_rate_percentage) / NULLIF(SUM(total_billed_amount), 0)",
+            "comment": "Collection rate weighted by billed amount, using the gold table's own rate definition"
+          },
+          {
+            "name": "total_bills",
+            "expr": "SUM(total_bills)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Billing amounts and collection rate by date, branch, bill type, and insurance type",
+        "dimensions": [
+          {
+            "name": "bill_date",
+            "expr": "bill_date"
+          },
+          {
+            "name": "branch_name",
+            "expr": "branch_name"
+          },
+          {
+            "name": "bill_type",
+            "expr": "bill_type"
+          },
+          {
+            "name": "insurance_type",
+            "expr": "insurance_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "bed_utilization",
+      "displayName": "Bed Utilization",
+      "config": {
+        "source": "healthcare.healthcare_schema.gold_bed_utilization",
+        "measures": [
+          {
+            "name": "total_admissions",
+            "expr": "SUM(total_admissions)"
+          },
+          {
+            "name": "discharged_patients",
+            "expr": "SUM(discharged_patients)"
+          },
+          {
+            "name": "avg_length_of_stay_hours",
+            "expr": "SUM(total_stay_hours) / NULLIF(SUM(total_admissions), 0)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Admissions and length of stay by ward type, branch, and admission date",
+        "dimensions": [
+          {
+            "name": "admission_date",
+            "expr": "admission_date"
+          },
+          {
+            "name": "branch_name",
+            "expr": "branch_name"
+          },
+          {
+            "name": "ward_type",
+            "expr": "ward_type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "appointment_performance",
+      "displayName": "Appointment Performance",
+      "config": {
+        "source": "healthcare.healthcare_schema.gold_appointment_performance",
+        "measures": [
+          {
+            "name": "total_appointments",
+            "expr": "SUM(total_appointments)"
+          },
+          {
+            "name": "completed_appointments",
+            "expr": "SUM(completed_appointments)"
+          },
+          {
+            "name": "no_show_appointments",
+            "expr": "SUM(no_show_appointments)"
+          },
+          {
+            "name": "cancelled_appointments",
+            "expr": "SUM(cancelled_appointments)"
+          },
+          {
+            "name": "no_show_rate_percentage",
+            "expr": "SUM(no_show_appointments) * 100.0 / NULLIF(SUM(total_appointments), 0)"
+          },
+          {
+            "name": "avg_wait_minutes",
+            "expr": "SUM(total_wait_minutes) / NULLIF(SUM(total_appointments), 0)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Appointment volumes, no-show rate, and wait times by date, branch, and department",
+        "dimensions": [
+          {
+            "name": "appointment_date",
+            "expr": "appointment_date"
+          },
+          {
+            "name": "branch_name",
+            "expr": "branch_name"
+          },
+          {
+            "name": "department",
+            "expr": "department"
+          }
+        ]
+      }
+    },
+    {
+      "name": "appointment_status_split",
+      "displayName": "Appointment Status Split",
+      "config": {
+        "source": "SELECT appointment_date, branch_name, department, 'Completed' AS appointment_status, completed_appointments AS appointment_count FROM healthcare.healthcare_schema.gold_appointment_performance UNION ALL SELECT appointment_date, branch_name, department, 'No-show' AS appointment_status, no_show_appointments AS appointment_count FROM healthcare.healthcare_schema.gold_appointment_performance UNION ALL SELECT appointment_date, branch_name, department, 'Cancelled' AS appointment_status, cancelled_appointments AS appointment_count FROM healthcare.healthcare_schema.gold_appointment_performance",
+        "measures": [
+          {
+            "name": "appointment_count",
+            "expr": "SUM(appointment_count)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Appointment counts unpivoted by status for the status split chart",
+        "dimensions": [
+          {
+            "name": "appointment_date",
+            "expr": "appointment_date"
+          },
+          {
+            "name": "branch_name",
+            "expr": "branch_name"
+          },
+          {
+            "name": "department",
+            "expr": "department"
+          },
+          {
+            "name": "appointment_status",
+            "expr": "appointment_status"
+          }
+        ]
+      }
+    },
+    {
+      "name": "doctor_workload",
+      "displayName": "Doctor Workload",
+      "config": {
+        "source": "healthcare.healthcare_schema.gold_doctor_workload",
+        "measures": [
+          {
+            "name": "total_doctors",
+            "expr": "COUNT(DISTINCT doctor_id)"
+          },
+          {
+            "name": "total_appointments",
+            "expr": "SUM(total_appointments)"
+          },
+          {
+            "name": "completed_appointments",
+            "expr": "SUM(completed_appointments)"
+          },
+          {
+            "name": "completion_rate_percentage",
+            "expr": "SUM(completed_appointments) * 100.0 / NULLIF(SUM(total_appointments), 0)"
+          },
+          {
+            "name": "total_consultation_minutes",
+            "expr": "SUM(total_consultation_minutes)"
+          },
+          {
+            "name": "avg_consultation_minutes",
+            "expr": "SUM(total_consultation_minutes) / NULLIF(SUM(total_appointments), 0)"
+          },
+          {
+            "name": "unique_patients_seen",
+            "expr": "SUM(unique_patients_seen)"
+          }
+        ],
+        "version": "1.1",
+        "comment": "Doctor workload: appointments, completion rate, and consultation minutes by doctor, department, and branch",
+        "dimensions": [
+          {
+            "name": "doctor_name",
+            "expr": "doctor_name"
+          },
+          {
+            "name": "department",
+            "expr": "department"
+          },
+          {
+            "name": "branch_name",
+            "expr": "branch_name"
+          }
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {
+      "name": "425e7c2f",
+      "displayName": "Appointment Experience",
+      "layout": [
+        {
+          "widget": {
+            "name": "total_appointments",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "appointment_performance",
+                  "fields": [
+                    {
+                      "name": "measure(total_appointments)",
+                      "expression": "MEASURE(`total_appointments`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Appointments"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_appointments)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "completed_appointments",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "appointment_performance",
+                  "fields": [
+                    {
+                      "name": "measure(completed_appointments)",
+                      "expression": "MEASURE(`completed_appointments`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Completed Appointments"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(completed_appointments)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "no_show_rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "appointment_performance",
+                  "fields": [
+                    {
+                      "name": "measure(no_show_rate_percentage)",
+                      "expression": "MEASURE(`no_show_rate_percentage`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "No-show Rate %"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(no_show_rate_percentage)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "avg_wait_minutes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "appointment_performance",
+                  "fields": [
+                    {
+                      "name": "measure(avg_wait_minutes)",
+                      "expression": "MEASURE(`avg_wait_minutes`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average Wait Minutes"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(avg_wait_minutes)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "daily_appointments_trend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "appointment_performance",
+                  "fields": [
+                    {
+                      "name": "daily(appointment_date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `appointment_date`)"
+                    },
+                    {
+                      "name": "measure(total_appointments)",
+                      "expression": "MEASURE(`total_appointments`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Daily Appointments Trend"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "daily(appointment_date)",
+                  "displayName": "Day",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_appointments)",
+                  "displayName": "total_appointments",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "no_show_by_department",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "appointment_performance",
+                  "fields": [
+                    {
+                      "name": "department",
+                      "expression": "`department`"
+                    },
+                    {
+                      "name": "measure(no_show_rate_percentage)",
+                      "expression": "MEASURE(`no_show_rate_percentage`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "No-show Rate by Department"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "department",
+                  "displayName": "department",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(no_show_rate_percentage)",
+                  "displayName": "no_show_rate_percentage",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "department",
+                  "displayName": "department",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "avg_wait_by_branch",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "appointment_performance",
+                  "fields": [
+                    {
+                      "name": "branch_name",
+                      "expression": "`branch_name`"
+                    },
+                    {
+                      "name": "measure(avg_wait_minutes)",
+                      "expression": "MEASURE(`avg_wait_minutes`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average Wait by Branch"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "branch_name",
+                  "displayName": "branch_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(avg_wait_minutes)",
+                  "displayName": "avg_wait_minutes",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "branch_name",
+                  "displayName": "branch_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "appointment_status_split",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "appointment_status_split",
+                  "fields": [
+                    {
+                      "name": "measure(appointment_count)",
+                      "expression": "MEASURE(`appointment_count`)"
+                    },
+                    {
+                      "name": "appointment_status",
+                      "expression": "`appointment_status`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Appointment Status Split"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(appointment_count)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "appointment_count"
+                },
+                "color": {
+                  "fieldName": "appointment_status",
+                  "displayName": "appointment_status",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 9,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "doctors_and_beds",
+      "displayName": "Doctors and Bed Use",
+      "layout": [
+        {
+          "widget": {
+            "name": "total_doctors",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "doctor_workload",
+                  "fields": [
+                    {
+                      "name": "measure(total_doctors)",
+                      "expression": "MEASURE(`total_doctors`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Doctors"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_doctors)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "avg_consultation_minutes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "doctor_workload",
+                  "fields": [
+                    {
+                      "name": "measure(avg_consultation_minutes)",
+                      "expression": "MEASURE(`avg_consultation_minutes`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average Consultation Minutes"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(avg_consultation_minutes)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "total_admissions",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bed_utilization",
+                  "fields": [
+                    {
+                      "name": "measure(total_admissions)",
+                      "expression": "MEASURE(`total_admissions`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Admissions"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_admissions)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "avg_length_of_stay",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bed_utilization",
+                  "fields": [
+                    {
+                      "name": "measure(avg_length_of_stay_hours)",
+                      "expression": "MEASURE(`avg_length_of_stay_hours`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average Length of Stay (Hours)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(avg_length_of_stay_hours)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "doctor_workload",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "doctor_workload",
+                  "fields": [
+                    {
+                      "name": "doctor_name",
+                      "expression": "`doctor_name`"
+                    },
+                    {
+                      "name": "measure(total_appointments)",
+                      "expression": "MEASURE(`total_appointments`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Doctor Workload (Appointments by Doctor)"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "doctor_name",
+                  "displayName": "doctor_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_appointments)",
+                  "displayName": "total_appointments",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "doctor_name",
+                  "displayName": "doctor_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "completion_rate_by_department",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "doctor_workload",
+                  "fields": [
+                    {
+                      "name": "department",
+                      "expression": "`department`"
+                    },
+                    {
+                      "name": "measure(completion_rate_percentage)",
+                      "expression": "MEASURE(`completion_rate_percentage`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Completion Rate by Department"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "department",
+                  "displayName": "department",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(completion_rate_percentage)",
+                  "displayName": "completion_rate_percentage",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "department",
+                  "displayName": "department",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "admissions_by_ward_type",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bed_utilization",
+                  "fields": [
+                    {
+                      "name": "ward_type",
+                      "expression": "`ward_type`"
+                    },
+                    {
+                      "name": "measure(total_admissions)",
+                      "expression": "MEASURE(`total_admissions`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Admissions by Ward Type"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "ward_type",
+                  "displayName": "ward_type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_admissions)",
+                  "displayName": "total_admissions",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "ward_type",
+                  "displayName": "ward_type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "avg_los_by_ward_type",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bed_utilization",
+                  "fields": [
+                    {
+                      "name": "ward_type",
+                      "expression": "`ward_type`"
+                    },
+                    {
+                      "name": "measure(avg_length_of_stay_hours)",
+                      "expression": "MEASURE(`avg_length_of_stay_hours`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Average Length of Stay by Ward Type"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "ward_type",
+                  "displayName": "ward_type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(avg_length_of_stay_hours)",
+                  "displayName": "avg_length_of_stay_hours",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "ward_type",
+                  "displayName": "ward_type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 9,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "billing_and_collections",
+      "displayName": "Billing and Collections",
+      "layout": [
+        {
+          "widget": {
+            "name": "total_billed",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "billing_summary",
+                  "fields": [
+                    {
+                      "name": "measure(total_billed)",
+                      "expression": "MEASURE(`total_billed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Billed"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_billed)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "insurance_covered",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "billing_summary",
+                  "fields": [
+                    {
+                      "name": "measure(insurance_covered)",
+                      "expression": "MEASURE(`insurance_covered`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Insurance Covered"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(insurance_covered)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "patient_paid",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "billing_summary",
+                  "fields": [
+                    {
+                      "name": "measure(patient_paid)",
+                      "expression": "MEASURE(`patient_paid`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Patient Paid"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(patient_paid)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "outstanding_amount",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "billing_summary",
+                  "fields": [
+                    {
+                      "name": "measure(outstanding_amount)",
+                      "expression": "MEASURE(`outstanding_amount`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Outstanding Amount"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(outstanding_amount)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "collection_rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "billing_summary",
+                  "fields": [
+                    {
+                      "name": "measure(collection_rate_percentage)",
+                      "expression": "MEASURE(`collection_rate_percentage`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Collection Rate %",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(collection_rate_percentage)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 10,
+            "y": 0,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "billing_trend",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "billing_summary",
+                  "fields": [
+                    {
+                      "name": "daily(bill_date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `bill_date`)"
+                    },
+                    {
+                      "name": "measure(total_billed)",
+                      "expression": "MEASURE(`total_billed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Billing Trend by Date"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "daily(bill_date)",
+                  "displayName": "Day",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_billed)",
+                  "displayName": "total_billed",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "outstanding_by_branch",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "billing_summary",
+                  "fields": [
+                    {
+                      "name": "branch_name",
+                      "expression": "`branch_name`"
+                    },
+                    {
+                      "name": "measure(outstanding_amount)",
+                      "expression": "MEASURE(`outstanding_amount`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Outstanding Amount by Branch"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "branch_name",
+                  "displayName": "branch_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(outstanding_amount)",
+                  "displayName": "outstanding_amount",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "branch_name",
+                  "displayName": "branch_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "collection_rate_by_insurance",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "billing_summary",
+                  "fields": [
+                    {
+                      "name": "insurance_type",
+                      "expression": "`insurance_type`"
+                    },
+                    {
+                      "name": "measure(collection_rate_percentage)",
+                      "expression": "MEASURE(`collection_rate_percentage`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Collection Rate by Insurance Type"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "insurance_type",
+                  "displayName": "insurance_type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(collection_rate_percentage)",
+                  "displayName": "collection_rate_percentage",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "insurance_type",
+                  "displayName": "insurance_type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "billing_by_bill_type",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "billing_summary",
+                  "fields": [
+                    {
+                      "name": "measure(total_billed)",
+                      "expression": "MEASURE(`total_billed`)"
+                    },
+                    {
+                      "name": "bill_type",
+                      "expression": "`bill_type`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Billing by Bill Type"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(total_billed)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "total_billed"
+                },
+                "color": {
+                  "fieldName": "bill_type",
+                  "displayName": "bill_type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 9,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "global_filters",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "appointment_date",
+            "queries": [
+              {
+                "name": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee191381191db323dd089fa1beb1_appointment_date",
+                "query": {
+                  "datasetName": "appointment_performance",
+                  "fields": [
+                    {
+                      "name": "appointment_date",
+                      "expression": "`appointment_date`"
+                    },
+                    {
+                      "name": "appointment_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee1913f11ab48f42e50ed438c372_appointment_date",
+                "query": {
+                  "datasetName": "appointment_status_split",
+                  "fields": [
+                    {
+                      "name": "appointment_date",
+                      "expression": "`appointment_date`"
+                    },
+                    {
+                      "name": "appointment_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Appointment Date"
+              },
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "appointment_date",
+                    "queryName": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee191381191db323dd089fa1beb1_appointment_date"
+                  },
+                  {
+                    "fieldName": "appointment_date",
+                    "queryName": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee1913f11ab48f42e50ed438c372_appointment_date"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 4,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "bill_date",
+            "queries": [
+              {
+                "name": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee1912121bfa85dc88571e66a052_bill_date",
+                "query": {
+                  "datasetName": "billing_summary",
+                  "fields": [
+                    {
+                      "name": "bill_date",
+                      "expression": "`bill_date`"
+                    },
+                    {
+                      "name": "bill_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Bill Date"
+              },
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "bill_date",
+                    "queryName": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee1912121bfa85dc88571e66a052_bill_date"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 4,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "branch",
+            "queries": [
+              {
+                "name": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee191381191db323dd089fa1beb1_branch_name",
+                "query": {
+                  "datasetName": "appointment_performance",
+                  "fields": [
+                    {
+                      "name": "branch_name",
+                      "expression": "`branch_name`"
+                    },
+                    {
+                      "name": "branch_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee1913f11ab48f42e50ed438c372_branch_name",
+                "query": {
+                  "datasetName": "appointment_status_split",
+                  "fields": [
+                    {
+                      "name": "branch_name",
+                      "expression": "`branch_name`"
+                    },
+                    {
+                      "name": "branch_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee191acf1d159af42a47bdf506db_branch_name",
+                "query": {
+                  "datasetName": "doctor_workload",
+                  "fields": [
+                    {
+                      "name": "branch_name",
+                      "expression": "`branch_name`"
+                    },
+                    {
+                      "name": "branch_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee19130b125c9e47ae2cddb8ebf9_branch_name",
+                "query": {
+                  "datasetName": "bed_utilization",
+                  "fields": [
+                    {
+                      "name": "branch_name",
+                      "expression": "`branch_name`"
+                    },
+                    {
+                      "name": "branch_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee1912121bfa85dc88571e66a052_branch_name",
+                "query": {
+                  "datasetName": "billing_summary",
+                  "fields": [
+                    {
+                      "name": "branch_name",
+                      "expression": "`branch_name`"
+                    },
+                    {
+                      "name": "branch_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Branch"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "branch_name",
+                    "queryName": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee191381191db323dd089fa1beb1_branch_name"
+                  },
+                  {
+                    "fieldName": "branch_name",
+                    "queryName": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee1913f11ab48f42e50ed438c372_branch_name"
+                  },
+                  {
+                    "fieldName": "branch_name",
+                    "queryName": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee191acf1d159af42a47bdf506db_branch_name"
+                  },
+                  {
+                    "fieldName": "branch_name",
+                    "queryName": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee19130b125c9e47ae2cddb8ebf9_branch_name"
+                  },
+                  {
+                    "fieldName": "branch_name",
+                    "queryName": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee1912121bfa85dc88571e66a052_branch_name"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 4,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "department",
+            "queries": [
+              {
+                "name": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee191381191db323dd089fa1beb1_department",
+                "query": {
+                  "datasetName": "appointment_performance",
+                  "fields": [
+                    {
+                      "name": "department",
+                      "expression": "`department`"
+                    },
+                    {
+                      "name": "department_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee1913f11ab48f42e50ed438c372_department",
+                "query": {
+                  "datasetName": "appointment_status_split",
+                  "fields": [
+                    {
+                      "name": "department",
+                      "expression": "`department`"
+                    },
+                    {
+                      "name": "department_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee191acf1d159af42a47bdf506db_department",
+                "query": {
+                  "datasetName": "doctor_workload",
+                  "fields": [
+                    {
+                      "name": "department",
+                      "expression": "`department`"
+                    },
+                    {
+                      "name": "department_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Department"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "department",
+                    "queryName": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee191381191db323dd089fa1beb1_department"
+                  },
+                  {
+                    "fieldName": "department",
+                    "queryName": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee1913f11ab48f42e50ed438c372_department"
+                  },
+                  {
+                    "fieldName": "department",
+                    "queryName": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee191acf1d159af42a47bdf506db_department"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 4,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "doctor",
+            "queries": [
+              {
+                "name": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee191acf1d159af42a47bdf506db_doctor_name",
+                "query": {
+                  "datasetName": "doctor_workload",
+                  "fields": [
+                    {
+                      "name": "doctor_name",
+                      "expression": "`doctor_name`"
+                    },
+                    {
+                      "name": "doctor_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Doctor"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "doctor_name",
+                    "queryName": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee191acf1d159af42a47bdf506db_doctor_name"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 1,
+            "width": 4,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "ward_type",
+            "queries": [
+              {
+                "name": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee19130b125c9e47ae2cddb8ebf9_ward_type",
+                "query": {
+                  "datasetName": "bed_utilization",
+                  "fields": [
+                    {
+                      "name": "ward_type",
+                      "expression": "`ward_type`"
+                    },
+                    {
+                      "name": "ward_type_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Ward Type"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "ward_type",
+                    "queryName": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee19130b125c9e47ae2cddb8ebf9_ward_type"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 1,
+            "width": 4,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "bill_type",
+            "queries": [
+              {
+                "name": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee1912121bfa85dc88571e66a052_bill_type",
+                "query": {
+                  "datasetName": "billing_summary",
+                  "fields": [
+                    {
+                      "name": "bill_type",
+                      "expression": "`bill_type`"
+                    },
+                    {
+                      "name": "bill_type_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Bill Type"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "bill_type",
+                    "queryName": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee1912121bfa85dc88571e66a052_bill_type"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 4,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "insurance_type",
+            "queries": [
+              {
+                "name": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee1912121bfa85dc88571e66a052_insurance_type",
+                "query": {
+                  "datasetName": "billing_summary",
+                  "fields": [
+                    {
+                      "name": "insurance_type",
+                      "expression": "`insurance_type`"
+                    },
+                    {
+                      "name": "insurance_type_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Insurance Type"
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "insurance_type",
+                    "queryName": "dashboards/01f1ee18cf6b1dcca9f15090e3cb8f6b/datasets/01f1ee1912121bfa85dc88571e66a052_insurance_type"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 4,
+            "height": 1
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
